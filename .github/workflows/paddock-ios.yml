@@ -1,0 +1,93 @@
+name: Paddock iOS Build
+on:
+  workflow_dispatch:
+    inputs:
+      paddock_build_id:
+        description: "Paddock build ID"
+        required: true
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ secrets.NODE_VERSION }}
+
+      - name: Install JS dependencies
+        run: npm install
+
+      - name: Install CocoaPods
+        run: cd ios && pod install
+
+      - name: Setup keychain
+        run: |
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
+          echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> $GITHUB_ENV
+          echo "KEYCHAIN_PASSWORD=$KEYCHAIN_PASSWORD" >> $GITHUB_ENV
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+
+      - name: Install certificate
+        run: |
+          echo "${{ secrets.CM_CERTIFICATE }}" | base64 --decode > /tmp/cert.p12
+          security import /tmp/cert.p12 -k "$KEYCHAIN_PATH" \
+            -P "${{ secrets.CM_CERTIFICATE_PASSWORD }}" -T /usr/bin/codesign -A
+
+      - name: Install provisioning profile
+        run: |
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "${{ secrets.CM_PROVISIONING_PROFILE }}" | base64 --decode \
+            > "$HOME/Library/MobileDevice/Provisioning Profiles/paddock.mobileprovision"
+
+      - name: Archive
+        run: |
+          xcodebuild \
+            -workspace "${{ secrets.XCODE_WORKSPACE }}" \
+            -scheme "${{ secrets.XCODE_SCHEME }}" \
+            -configuration Release \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            archive
+
+      - name: Export IPA
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/ipa"
+
+      - name: Prepare App Store Connect key
+        run: |
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          echo "${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}" \
+            > "$RUNNER_TEMP/private_keys/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}.p8"
+
+      - name: Upload to TestFlight
+        run: |
+          xcrun altool --upload-app \
+            --type ios \
+            --file $RUNNER_TEMP/ipa/*.ipa \
+            --apiKey "${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}" \
+            --apiIssuer "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}"
+        env:
+          API_PRIVATE_KEYS_DIR: $RUNNER_TEMP/private_keys
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa-${{ github.run_id }}
+          path: ${{ runner.temp }}/ipa/*.ipa
+
+      - name: Notify Paddock
+        if: always()
+        run: |
+          curl -X POST "${{ secrets.PADDOCK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -H "X-Paddock-Token: ${{ secrets.PADDOCK_WEBHOOK_TOKEN }}" \
+            -d "{\"buildId\":\"${{ github.event.inputs.paddock_build_id }}\",\"runId\":\"${{ github.run_id }}\",\"status\":\"${{ job.status }}\"}"
