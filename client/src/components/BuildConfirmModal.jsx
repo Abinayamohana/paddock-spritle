@@ -8,9 +8,9 @@ export default function BuildConfirmModal({ isOpen, onClose, onConfirm, project,
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        
+
         {/* Backdrop overlay */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -19,7 +19,7 @@ export default function BuildConfirmModal({ isOpen, onClose, onConfirm, project,
         />
 
         {/* Modal container */}
-        <motion.div 
+        <motion.div
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
@@ -27,7 +27,7 @@ export default function BuildConfirmModal({ isOpen, onClose, onConfirm, project,
           className="relative bg-white border border-slate-200 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden z-10 p-6 md:p-8 text-left"
         >
           {/* Close button */}
-          <button 
+          <button
             onClick={onClose}
             className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 hover:bg-slate-50 p-1.5 rounded-full transition-colors"
           >

@@ -42,7 +42,12 @@ export default function YamlEditor({ value, onChange, disabled }) {
             automaticLayout: true,
             tabSize: 2,
             insertSpaces: true,
-            padding: { top: 12, bottom: 12 }
+            padding: { top: 12, bottom: 12 },
+            scrollbar: {
+              vertical: 'auto',
+              horizontal: 'auto',
+              alwaysConsumeMouseWheel: false
+            }
           }}
         />
       </div>

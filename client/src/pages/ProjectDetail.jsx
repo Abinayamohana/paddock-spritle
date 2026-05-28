@@ -14,7 +14,7 @@ export default function ProjectDetail() {
   const [project, setProject] = useState(null);
   const [builds, setBuilds] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
   const [triggerLoading, setTriggerLoading] = useState(false);
@@ -92,18 +92,18 @@ export default function ProjectDetail() {
       <Navbar />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10 space-y-6 flex flex-col justify-start mt-16">
-        
+
         {/* Navigation & Action Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-left">
           <div>
-            <Link 
+            <Link
               to="/dashboard"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-slate-600 transition-colors uppercase tracking-wider mb-2.5"
             >
               <ArrowLeft size={14} />
               <span>Back to Workspaces</span>
             </Link>
-            
+
             <div className="flex items-center gap-3.5">
               <h2 className="text-3xl font-extrabold text-slate-800 tracking-tight">
                 {project.name}
@@ -113,14 +113,14 @@ export default function ProjectDetail() {
                 {project.githubBranch}
               </span>
             </div>
-            
+
             <p className="text-xs text-slate-400 font-bold font-mono mt-1">
               {project.githubRepo}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <Link 
+            <Link
               to={`/projects/${project._id}/settings`}
               className="bg-white hover:bg-slate-50 border border-slate-200 p-3.5 rounded-2xl text-slate-600 hover:text-slate-800 transition-all flex items-center justify-center shadow-sm active:scale-95"
               title="Workspace settings"
@@ -128,7 +128,7 @@ export default function ProjectDetail() {
               <Settings size={16} className="stroke-[2.5]" />
             </Link>
 
-            <button 
+            <button
               onClick={() => setModalOpen(true)}
               className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold px-6 py-3.5 rounded-2xl shadow-md shadow-blue-500/10 transition-all active:scale-95 text-sm"
             >
@@ -157,8 +157,8 @@ export default function ProjectDetail() {
                 Before launching a compilation run, secure your App Store Connect .p8 developer private key in the vault. Xcode Cloud requires authorization signatures to allocate macOS runners.
               </p>
             </div>
-            
-            <Link 
+
+            <Link
               to={`/projects/${project._id}/settings?tab=credentials`}
               className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-3 rounded-2xl text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all shrink-0 flex items-center gap-1.5"
             >
@@ -172,7 +172,7 @@ export default function ProjectDetail() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-extrabold text-slate-800 text-lg text-left">Compilation Pipeline Run History</h3>
-            <button 
+            <button
               onClick={fetchProjectAndBuilds}
               className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 border border-slate-200 rounded-xl transition-all shadow-sm"
               title="Refresh timeline"
@@ -196,7 +196,7 @@ export default function ProjectDetail() {
             /* Compilations Card list */
             <div className="space-y-4.5">
               {builds.map((build) => (
-                <BuildCard key={build._id} build={build} />
+                <BuildCard key={build._id} build={build} branch={project?.githubBranch} />
               ))}
             </div>
           )}

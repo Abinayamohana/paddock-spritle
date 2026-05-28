@@ -14,6 +14,16 @@ const BuildSchema = new mongoose.Schema({
   xcodeCloudBuildId: {
     type: String
   },
+  platform: {
+    type: String,
+    enum: ['ios', 'android'],
+    default: 'ios',
+    required: true
+  },
+  buildType: {
+    type: String,
+    enum: ['apk', 'aab']
+  },
   status: {
     type: String,
     enum: ['queued', 'in_progress', 'success', 'failure', 'cancelled'],
@@ -26,6 +36,9 @@ const BuildSchema = new mongoose.Schema({
     type: String
   },
   testflightLink: {
+    type: String
+  },
+  firebaseLink: {
     type: String
   },
   buildNumber: {

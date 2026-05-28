@@ -19,16 +19,18 @@ const ProjectSchema = new mongoose.Schema({
     required: true
   },
   bundleId: {
-    type: String,
-    required: true
+    type: String
   },
   appStoreAppId: {
-    type: String,
-    required: true
+    type: String
   },
   xcodeCloudWorkflowId: {
+    type: String
+  },
+  platform: {
     type: String,
-    required: true
+    enum: ['ios', 'android'],
+    default: 'ios'
   },
   yamlConfig: {
     type: String

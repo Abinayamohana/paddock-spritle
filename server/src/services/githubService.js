@@ -259,11 +259,34 @@ async function triggerWorkflowDispatch(accessToken, repoFullName, branch, buildI
   return true;
 }
 
+/**
+ * Retrieve file content from a repository branch
+ */
+async function getRepoFileContent(accessToken, repoFullName, branch, filePath) {
+  if (DEMO_MODE) {
+    return JSON.stringify({
+      type: "service_account",
+      project_id: "demo-paddock-app",
+      private_key_id: "demo_private_key_id_123456",
+      private_key: "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC3c...\n-----END PRIVATE KEY-----\n",
+      client_email: "firebase-adminsdk@demo-paddock-app.iam.gserviceaccount.com"
+    });
+  }
+
+  const url = `https://api.github.com/repos/${repoFullName}/contents/${filePath}?ref=${branch}`;
+  const response = await axios.get(url, {
+    headers: { Authorization: `token ${accessToken}` }
+  });
+
+  return Buffer.from(response.data.content, 'base64').toString('utf8');
+}
+
 module.exports = {
   getOAuthToken,
   getUserProfile,
   getUserRepos,
   getRepoBranches,
   ensureWorkflowExists,
-  triggerWorkflowDispatch
+  triggerWorkflowDispatch,
+  getRepoFileContent
 };

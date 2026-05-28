@@ -35,13 +35,25 @@ export const assetAPI = {
     API.post(`/api/projects/${projectId}/assets/provisioning-profile`, { fileName, fileData }).then(res => res.data),
 
   uploadAppStoreKey: (projectId, fileName, fileData) =>
-    API.post(`/api/projects/${projectId}/assets/appstore-key`, { fileName, fileData }).then(res => res.data)
+    API.post(`/api/projects/${projectId}/assets/appstore-key`, { fileName, fileData }).then(res => res.data),
+
+  uploadKeystore: (projectId, fileName, fileData, alias, storePassword, keyPassword) =>
+    API.post(`/api/projects/${projectId}/assets/keystore`, { fileName, fileData, alias, storePassword, keyPassword }).then(res => res.data),
+
+  uploadFirebaseServiceAccount: (projectId, fileName, fileData) =>
+    API.post(`/api/projects/${projectId}/assets/firebase-service-account`, { fileName, fileData }).then(res => res.data),
+
+  pullFirebaseFromGithub: (projectId) =>
+    API.post(`/api/projects/${projectId}/assets/firebase-from-github`).then(res => res.data)
 };
 
 export const buildAPI = {
   getProjectBuilds: (projectId) => API.get(`/api/projects/${projectId}/builds`).then(res => res.data),
   getOne: (id) => API.get(`/api/builds/${id}`).then(res => res.data),
+  getAllBuilds: () => API.get('/api/builds').then(res => res.data),
   trigger: (projectId) => API.post(`/api/projects/${projectId}/builds`).then(res => res.data),
+  triggerAndroid: (projectId, data) => API.post(`/api/projects/${projectId}/builds/android`, data).then(res => res.data),
+  syncStatus: (id) => API.post(`/api/builds/${id}/sync`).then(res => res.data),
   getLogsSseUrl: (id) => `/api/builds/${id}/logs`
 };
 

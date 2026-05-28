@@ -23,6 +23,13 @@ const CertificateAssetSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  // For p8_key type: store key_id and issuer_id alongside the key
+  keyId: {
+    type: String
+  },
+  issuerId: {
+    type: String
+  },
   createdAt: {
     type: Date,
     default: Date.now

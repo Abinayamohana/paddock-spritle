@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, Clock, GitBranch, ArrowRight, Download, ExternalLink } from 'lucide-react';
 
-export default function BuildCard({ build }) {
+export default function BuildCard({ build, branch }) {
   const getStatusStyle = (status) => {
     switch (status) {
       case 'success':
@@ -66,7 +66,7 @@ export default function BuildCard({ build }) {
           <div className="flex items-center gap-4 mt-1.5 text-xs text-slate-400 font-semibold font-mono">
             <span className="flex items-center gap-1">
               <GitBranch size={12} />
-              {build.projectId?.githubBranch || 'main'}
+              {branch || build.projectId?.githubBranch || 'main'}
             </span>
             <span>{timeFormatted}</span>
           </div>

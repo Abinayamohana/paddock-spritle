@@ -122,10 +122,16 @@ router.post('/xcode-cloud', async (req, res) => {
   console.log(`[Xcode Cloud Webhook] Run: ${buildRunId}, Progress: ${progress}, Completion: ${completion}`);
 
   try {
-    // 1. Fetch matching build record
-    const build = await Build.findOne({ xcodeCloudBuildId: buildRunId });
+    // 1. Fetch matching build record — try exact match first, then fall back to latest active build
+    let build = await Build.findOne({ xcodeCloudBuildId: buildRunId });
     if (!build) {
-      return res.status(404).json({ error: `Build record with Xcode Cloud ID "${buildRunId}" not found.` });
+      console.warn(`[Xcode Cloud Webhook] No build matched xcodeCloudBuildId="${buildRunId}", falling back to latest active build.`);
+      build = await Build.findOne({
+        status: { $in: ['queued', 'in_progress'] }
+      }).sort({ createdAt: -1 });
+    }
+    if (!build) {
+      return res.status(404).json({ error: `Build record with Xcode Cloud ID "${buildRunId}" not found and no active builds exist.` });
     }
 
     // 2. Process progress and completion states
@@ -222,6 +228,90 @@ router.post('/xcode-cloud/simulate', async (req, res) => {
     
     res.json({ success: true, message: 'Simulated Apple webhook dispatched successfully.' });
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * POST /api/webhooks/github-actions
+ * Receiver endpoint for GitHub Actions workflow callback notifications
+ */
+router.post('/github-actions', async (req, res) => {
+  const payload = req.body;
+  const token = req.headers['x-paddock-token'];
+
+  console.log('[GitHub Actions Webhook Received]:', JSON.stringify(payload, null, 2));
+
+  // Validate callback authorization token (optional security guard matching backend secret)
+  const EXPECTED_TOKEN = process.env.JWT_SECRET || 'PADDOCK_HMAC_SECRET';
+  if (token && token !== EXPECTED_TOKEN) {
+    return res.status(401).json({ error: 'Unauthorized webhook access token.' });
+  }
+
+  const { buildId, platform, runId, status } = payload;
+
+  if (!buildId) {
+    return res.status(400).json({ error: 'Missing Paddock buildId in callback payload.' });
+  }
+
+  try {
+    const build = await Build.findById(buildId);
+    if (!build) {
+      return res.status(404).json({ error: `Paddock build record for ID ${buildId} not found.` });
+    }
+
+    build.xcodeCloudBuildId = runId || build.xcodeCloudBuildId;
+    build.platform = platform || 'android';
+
+    let mappedStatus = 'in_progress';
+    if (status === 'success') {
+      mappedStatus = 'success';
+      build.finishedAt = new Date();
+      
+      // Fetch Firebase install link
+      try {
+        const Project = require('../models/Project');
+        const AndroidAsset = require('../models/AndroidAsset');
+        const firebaseService = require('../services/firebaseService');
+        
+        const project = await Project.findById(build.projectId);
+        const firebaseAsset = await AndroidAsset.findOne({ projectId: project._id, type: 'firebase_service_account' });
+        
+        let appId = '1:123456789:android:abc123';
+        if (project.yamlConfig) {
+          const yaml = require('js-yaml');
+          const config = yaml.load(project.yamlConfig);
+          appId = config?.firebase?.app_id || appId;
+        }
+
+        if (firebaseAsset) {
+          const decryptedFirebaseJson = encryption.decrypt(firebaseAsset.encryptedValue, firebaseAsset.iv).toString('utf8');
+          const releaseLink = await firebaseService.fetchFirebaseReleaseLink(appId, decryptedFirebaseJson);
+          build.firebaseLink = releaseLink;
+        }
+      } catch (fbErr) {
+        console.warn('[Webhook Firebase] Could not fetch Firebase App Distribution release link:', fbErr.message);
+        build.firebaseLink = `https://appdistribution.firebase.google.com/testerapps/paddock-fallback`;
+      }
+      
+      build.artifactUrl = `https://github.com/${payload.repository || 'owner/repo'}/actions/runs/${runId}`;
+    } else if (status === 'failure' || status === 'failed') {
+      mappedStatus = 'failure';
+      build.finishedAt = new Date();
+    } else if (status === 'cancelled') {
+      mappedStatus = 'cancelled';
+      build.finishedAt = new Date();
+    } else {
+      mappedStatus = 'in_progress';
+    }
+
+    build.status = mappedStatus;
+    await build.save();
+
+    console.log(`[GitHub Actions Webhook] Build #${build.buildNumber} mapped successfully to: ${mappedStatus.toUpperCase()}`);
+    res.json({ success: true, message: 'GitHub Actions build status synchronized successfully.' });
+  } catch (err) {
+    console.error('GitHub Actions Webhook mapping failed:', err);
     res.status(500).json({ error: err.message });
   }
 });

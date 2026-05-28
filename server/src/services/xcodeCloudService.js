@@ -146,9 +146,44 @@ async function triggerCiBuildRun(token, workflowId, gitReferenceId) {
   return response.data.data;
 }
 
+/**
+ * Fetch current Xcode Cloud build run status from App Store Connect
+ * @param {string} token - Signed ASC JWT
+ * @param {string} buildRunId - Xcode Cloud ciBuildRun ID
+ * @returns {Promise<{progress, completion, paddockStatus}>}
+ */
+async function getBuildRunStatus(token, buildRunId) {
+  if (DEMO_MODE) {
+    return { progress: 'COMPLETE', completion: 'SUCCEEDED', paddockStatus: 'success' };
+  }
+
+  const response = await axios.get(
+    `https://api.appstoreconnect.apple.com/v1/ciBuildRuns/${buildRunId}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+
+  const attrs = response.data.data?.attributes || {};
+  const progress = attrs.executionProgress;   // PENDING | RUNNING | COMPLETE
+  const completion = attrs.completionStatus;  // SUCCEEDED | FAILED | ERRORED | CANCELLED | null
+
+  let paddockStatus = 'in_progress';
+  if (progress === 'COMPLETE') {
+    if (completion === 'SUCCEEDED') paddockStatus = 'success';
+    else if (completion === 'CANCELLED') paddockStatus = 'cancelled';
+    else paddockStatus = 'failure';
+  } else if (progress === 'RUNNING') {
+    paddockStatus = 'in_progress';
+  } else if (progress === 'PENDING') {
+    paddockStatus = 'queued';
+  }
+
+  return { progress, completion, paddockStatus };
+}
+
 module.exports = {
   generateAscToken,
   getScmRepositoryId,
   getGitReferenceId,
-  triggerCiBuildRun
+  triggerCiBuildRun,
+  getBuildRunStatus
 };

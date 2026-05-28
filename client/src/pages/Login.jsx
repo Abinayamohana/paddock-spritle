@@ -27,7 +27,7 @@ export default function Login() {
               Paddock
             </span>
             <span className="block text-[9px] text-blue-400 font-bold uppercase tracking-wider -mt-1">
-              iOS Cloud Build
+              iOS & Android Cloud Build
             </span>
           </div>
         </div>
@@ -50,15 +50,15 @@ export default function Login() {
         >
           <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold px-3 py-1.5 rounded-full">
             <Cpu size={12} className="animate-pulse" />
-            <span>Serverless iOS Compilation Engine</span>
+            <span>Serverless Mobile Compilation Engine</span>
           </div>
 
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
-            Trigger native iOS builds <span className="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">without a Mac</span>
+            Trigger native iOS & Android builds <span className="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">without local complexity</span>
           </h1>
 
           <p className="text-slate-400 text-base md:text-lg max-w-xl leading-relaxed">
-            Paddock connects directly to Apple's Xcode Cloud REST API. Provide your App Store Connect .p8 credentials and trigger clean, native iOS builds directly from your browser. No local keychain or provision profile headaches.
+            Paddock securely automates both native iOS builds using Xcode Cloud and Android builds via GitHub Actions. Connect your repository, provide your signing credentials, and compile multiplatform production builds directly from your browser.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 pt-4">
@@ -78,8 +78,8 @@ export default function Login() {
                 <Zap size={18} />
               </div>
               <div>
-                <h4 className="font-bold text-slate-200 text-sm">Apple Mac Fleet</h4>
-                <p className="text-xs text-slate-400 mt-1">Free 25 hours per month running directly on Apple's silicon.</p>
+                <h4 className="font-bold text-slate-200 text-sm">Multiplatform Cloud Runners</h4>
+                <p className="text-xs text-slate-400 mt-1">Deploy iOS compilations on dedicated Apple Silicon and run Android Gradle builds on fast cloud servers.</p>
               </div>
             </div>
 
@@ -89,7 +89,7 @@ export default function Login() {
               </div>
               <div>
                 <h4 className="font-bold text-slate-200 text-sm">Secure AES Key Vault</h4>
-                <p className="text-xs text-slate-400 mt-1">Credentials encrypted with AES-256 and never stored in plain text.</p>
+                <p className="text-xs text-slate-400 mt-1">App Store Connect .p8 credentials and Android Keystores are fully encrypted via AES-256.</p>
               </div>
             </div>
           </div>
@@ -119,30 +119,30 @@ export default function Login() {
 
             {/* Terminal Body */}
             <div className="p-6 font-mono text-xs space-y-3 text-slate-300 flex-1">
-              <p className="text-slate-500"># Triggering github Actions build dispatcher...</p>
+              <p className="text-slate-500"># Triggering multiplatform build dispatcher...</p>
               <div className="flex items-start gap-2">
                 <span className="text-blue-400">→</span>
-                <span>Generating App Store Connect JWT token...</span>
+                <span>Analyzing workspace repository...</span>
               </div>
               <div className="flex items-start gap-2 text-indigo-400">
-                <span>[jwt]</span>
-                <span>Created ES256 Auth Signature successfully.</span>
+                <span>[config]</span>
+                <span>Detected iOS (Xcode Cloud) & Android (Gradle) platforms.</span>
               </div>
               <div className="flex items-start gap-2">
                 <span className="text-blue-400">→</span>
-                <span>Querying repository references for SCM mapping...</span>
+                <span>Generating ES256 credentials signature & loading keystores...</span>
               </div>
               <div className="flex items-start gap-2 text-indigo-400">
-                <span>[scm]</span>
-                <span>Resolved Git Branch: refs/heads/main (scmGitReference: 9f874251a3)</span>
+                <span>[crypt]</span>
+                <span>Successfully decrypted and verified certificates in memory.</span>
               </div>
               <div className="flex items-start gap-2">
                 <span className="text-blue-400">→</span>
-                <span>Triggering App Store Connect REST API ciBuildRuns...</span>
+                <span>Triggering cloud compilation pipelines...</span>
               </div>
               <div className="flex items-start gap-2 text-emerald-400">
-                <span>[xcodebuild]</span>
-                <span>✓ Successfully triggered Apple Xcode Cloud Build Run!</span>
+                <span>[build]</span>
+                <span>✓ Successfully launched iOS (Xcode Cloud) and Android (GitHub Actions) runs!</span>
               </div>
               <p className="text-slate-500"># Webhook listener waiting for compilation callback...</p>
               <div className="flex items-center gap-1.5 text-blue-400 animate-pulse">
@@ -177,7 +177,7 @@ export default function Login() {
 
       {/* Footer */}
       <footer className="px-6 py-8 border-t border-slate-800/50 max-w-7xl mx-auto w-full flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 z-10">
-        <p>© 2026 Paddock iOS Build Engine. All rights reserved.</p>
+        <p>© 2026 Paddock Mobile Build Engine. All rights reserved.</p>
         <div className="flex gap-5 mt-4 sm:mt-0 font-medium">
           <a href="#" className="hover:text-slate-200 transition-colors">Documentation</a>
           <a href="#" className="hover:text-slate-200 transition-colors">Security Details</a>

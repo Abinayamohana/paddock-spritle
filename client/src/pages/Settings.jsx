@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import Navbar from '../components/Navbar';
 import YamlEditor from '../components/YamlEditor';
 import CertUpload from '../components/CertUpload';
+import AndroidCertUpload from '../components/AndroidCertUpload';
 import { projectAPI } from '../services/api';
 import { ArrowLeft, Save, Sliders, FileCode, Shield, Trash2, ShieldAlert, CheckCircle2, AlertTriangle, Key } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -225,42 +226,64 @@ export default function Settings() {
 
                 <div className="h-px bg-slate-100" />
 
-                <div>
-                  <h3 className="text-lg font-bold text-slate-800">Xcode Cloud Settings</h3>
-                  <p className="text-xs text-slate-400 font-medium">Apple Developer Portal credentials linked for compiler tasks.</p>
-                </div>
+                {project?.platform === 'android' ? (
+                  <>
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-800">Android Build Settings</h3>
+                      <p className="text-xs text-slate-400 font-medium">Android build system and package settings.</p>
+                    </div>
 
-                <div className="flex flex-col gap-2">
-                  <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Bundle Identifier</label>
-                  <input
-                    type="text"
-                    value={bundleId}
-                    onChange={(e) => setBundleId(e.target.value)}
-                    className="h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-slate-700"
-                  />
-                </div>
+                    <div className="flex flex-col gap-2">
+                      <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Package Name</label>
+                      <input
+                        type="text"
+                        value={bundleId}
+                        onChange={(e) => setBundleId(e.target.value)}
+                        className="h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-slate-700"
+                        placeholder="e.g. com.example.app"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-800">Xcode Cloud Settings</h3>
+                      <p className="text-xs text-slate-400 font-medium">Apple Developer Portal credentials linked for compiler tasks.</p>
+                    </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">App Store App ID</label>
-                    <input
-                      type="text"
-                      value={appStoreAppId}
-                      onChange={(e) => setAppStoreAppId(e.target.value)}
-                      className="h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-slate-700"
-                    />
-                  </div>
+                    <div className="flex flex-col gap-2">
+                      <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Bundle Identifier</label>
+                      <input
+                        type="text"
+                        value={bundleId}
+                        onChange={(e) => setBundleId(e.target.value)}
+                        className="h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-slate-700"
+                      />
+                    </div>
 
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Xcode Cloud Workflow ID</label>
-                    <input
-                      type="text"
-                      value={xcodeCloudWorkflowId}
-                      onChange={(e) => setXcodeCloudWorkflowId(e.target.value)}
-                      className="h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-slate-700"
-                    />
-                  </div>
-                </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-2">
+                        <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">App Store App ID</label>
+                        <input
+                          type="text"
+                          value={appStoreAppId}
+                          onChange={(e) => setAppStoreAppId(e.target.value)}
+                          className="h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-slate-700"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Xcode Cloud Workflow ID</label>
+                        <input
+                          type="text"
+                          value={xcodeCloudWorkflowId}
+                          onChange={(e) => setXcodeCloudWorkflowId(e.target.value)}
+                          className="h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-slate-700"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <div className="pt-4 flex justify-end">
                   <button
@@ -317,7 +340,11 @@ export default function Settings() {
             )}
 
             {activeTab === 'credentials' && (
-              <CertUpload projectId={id} onUploadSuccess={fetchProjectDetails} />
+              project?.platform === 'android' ? (
+                <AndroidCertUpload projectId={id} onUploadSuccess={fetchProjectDetails} />
+              ) : (
+                <CertUpload projectId={id} onUploadSuccess={fetchProjectDetails} />
+              )
             )}
 
             {activeTab === 'danger' && (

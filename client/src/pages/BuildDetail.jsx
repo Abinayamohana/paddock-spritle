@@ -3,14 +3,18 @@ import { useParams, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { buildAPI } from '../services/api';
 import { motion } from 'framer-motion';
-import { ArrowLeft, GitBranch, Calendar, Terminal, AlertTriangle, Clock, CheckCircle2, Download, ExternalLink, Cpu } from 'lucide-react';
+import { ArrowLeft, GitBranch, Calendar, Terminal, AlertTriangle, Clock, CheckCircle2, Download, ExternalLink, Cpu, RefreshCw } from 'lucide-react';
 
 export default function BuildDetail() {
   const { id } = useParams();
   const [build, setBuild] = useState(null);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState(null);
 
+  // Use a ref to track current status without stale closure issues
+  const statusRef = useRef(null);
   const terminalEndRef = useRef(null);
 
   // Fetch build meta parameters
@@ -18,6 +22,7 @@ export default function BuildDetail() {
     try {
       const data = await buildAPI.getOne(id);
       setBuild(data);
+      statusRef.current = data?.status; // keep ref in sync
     } catch (err) {
       console.error('Failed to load build details:', err);
     } finally {
@@ -27,17 +32,34 @@ export default function BuildDetail() {
 
   useEffect(() => {
     fetchBuildDetail();
-    
-    // Auto-refresh metadata every 5 seconds while building
+
+    // Poll every 4 seconds. The interval always runs; we stop once status is terminal.
+    const TERMINAL = ['success', 'failure', 'cancelled'];
     const interval = setInterval(() => {
-      if (build?.status === 'queued' || build?.status === 'in_progress') {
+      if (!TERMINAL.includes(statusRef.current)) {
         fetchBuildDetail();
       }
-    }, 5000);
+    }, 4000);
 
     return () => clearInterval(interval);
-  }, [id, build?.status]);
+  }, [id]); // only re-run when build id changes
 
+  // Manual sync from App Store Connect API
+  const handleSync = async () => {
+    setSyncing(true);
+    setSyncMessage(null);
+    try {
+      const result = await buildAPI.syncStatus(id);
+      setSyncMessage({ type: 'success', text: `Synced ✓ — Xcode Cloud: ${result.xcodeCloud.progress}${result.xcodeCloud.completion ? ' / ' + result.xcodeCloud.completion : ''} → ${result.paddockStatus.toUpperCase()}` });
+      await fetchBuildDetail();
+    } catch (err) {
+      const msg = err.response?.data?.error || err.message || 'Unknown error. Check server terminal for details.';
+      setSyncMessage({ type: 'error', text: msg });
+    } finally {
+      setSyncing(false);
+      setTimeout(() => setSyncMessage(null), 8000);
+    }
+  };
   // Connect to SSE EventSource stream
   useEffect(() => {
     if (!id) return;
@@ -146,6 +168,18 @@ export default function BuildDetail() {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Sync status from Xcode Cloud button — always visible for in-progress builds */}
+            {(build.status === 'queued' || build.status === 'in_progress') && (
+              <button
+                onClick={handleSync}
+                disabled={syncing}
+                className="bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 text-xs font-bold px-4 py-3 rounded-2xl flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-60"
+              >
+                <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+                <span>{syncing ? 'Syncing...' : 'Sync from Xcode Cloud'}</span>
+              </button>
+            )}
+
             {build.status === 'success' && build.testflightLink && (
               <a 
                 href={build.testflightLink}
@@ -171,6 +205,22 @@ export default function BuildDetail() {
             )}
           </div>
         </div>
+
+        {/* Sync result message banner */}
+        {syncMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`text-xs font-semibold px-4 py-3 rounded-2xl border flex items-center gap-2 ${
+              syncMessage.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : 'bg-rose-50 border-rose-200 text-rose-600'
+            }`}
+          >
+            <RefreshCw size={12} />
+            {syncMessage.text}
+          </motion.div>
+        )}
 
         {/* Dynamic TestFlight Invitation Banner */}
         {build.status === 'success' && build.testflightLink && (
@@ -228,7 +278,7 @@ export default function BuildDetail() {
                 <span className="text-slate-400">Action Branch</span>
                 <span className="font-mono text-slate-700 flex items-center gap-1.5 bg-slate-50 px-2 py-0.5 border border-slate-100 rounded-md">
                   <GitBranch size={12} className="text-slate-400" />
-                  {build.projectId?.githubBranch || 'main'}
+                  {build.projectId?.githubBranch || build.branch || '—'}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-100">
